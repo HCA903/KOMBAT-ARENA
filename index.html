@@ -1,0 +1,1983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kombat Arena 2D — Arcade Fighter</title>
+  <style>
+    /* =========================================================
+       GLOBAL RESET & ARCADE TYPOGRAPHY
+       ========================================================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    :root {
+      --bg-void: #07070b;
+      --panel-bg: rgba(16, 16, 24, 0.9);
+      --border-gold: #d4a63a;
+      --border-crimson: #b91c1c;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 20%, #1d1118 0%, #09090f 65%, #040407 100%);
+      color: var(--text-main);
+      font-family: "Impact", "Arial Black", "Segoe UI", system-ui, sans-serif;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* =========================================================
+       MAIN SHELL & RESPONSIVE STAGE
+       ========================================================= */
+    .app-shell {
+      width: 100%;
+      max-width: 1120px;
+      padding: 10px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(212, 166, 58, 0.45);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: 2px;
+      font-size: clamp(1rem, 2.2vw, 1.35rem);
+      color: var(--accent-amber);
+      text-shadow: 0 0 12px rgba(239, 68, 68, 0.55);
+    }
+
+    .brand span.dragon {
+      color: var(--accent-red);
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-weight: 700;
+      font-size: 0.8rem;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--text-main);
+      background: linear-gradient(180deg, #2b2633 0%, #16141c 100%);
+      border: 1px solid rgba(212, 166, 58, 0.55);
+      border-radius: 7px;
+      padding: 7px 12px;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease, border-color 0.15s ease;
+      box-shadow: 0 3px 0 #09080c, 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn:hover {
+      filter: brightness(1.18);
+      border-color: #fcd34d;
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #09080c;
+    }
+
+    .btn.primary {
+      background: linear-gradient(180deg, #dc2626 0%, #7f1d1d 100%);
+      border-color: #fca5a5;
+    }
+
+    .btn.active-mode {
+      background: linear-gradient(180deg, #d97706 0%, #78350f 100%);
+      border-color: #fde68a;
+      color: #fffbeb;
+    }
+
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid rgba(212, 166, 58, 0.65);
+      box-shadow:
+        0 0 0 2px rgba(127, 29, 29, 0.5),
+        0 20px 60px rgba(0, 0, 0, 0.85);
+      background: #06060a;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* =========================================================
+       CHARACTER SELECT OVERLAY
+       ========================================================= */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 15%, rgba(185, 28, 28, 0.25), rgba(6, 6, 12, 0.94) 70%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(10px, 2.2vw, 24px);
+      z-index: 20;
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .select-header {
+      text-align: center;
+    }
+
+    .select-header h1 {
+      font-size: clamp(1.35rem, 3.6vw, 2.5rem);
+      letter-spacing: 4px;
+      color: #fbbf24;
+      text-shadow: 0 3px 0 #7f1d1d, 0 0 24px rgba(239, 68, 68, 0.7);
+    }
+
+    .select-sub {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: clamp(0.72rem, 1.3vw, 0.92rem);
+      color: #d1d5db;
+      margin-top: 2px;
+      letter-spacing: 1px;
+    }
+
+    .mode-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .fighter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(8px, 1.8vw, 18px);
+      margin: auto 0;
+      width: 100%;
+      max-width: 920px;
+      align-self: center;
+    }
+
+    .fighter-card {
+      position: relative;
+      background: linear-gradient(180deg, rgba(30, 27, 38, 0.95) 0%, rgba(12, 11, 18, 0.96) 100%);
+      border: 2px solid rgba(156, 163, 175, 0.35);
+      border-radius: 10px;
+      padding: clamp(8px, 1.4vw, 14px);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+    }
+
+    .fighter-card:hover {
+      transform: translateY(-3px);
+      border-color: #fbbf24;
+    }
+
+    .fighter-card.p1-pick {
+      border-color: #ef4444;
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.45);
+    }
+
+    .fighter-card.p2-pick {
+      border-color: #38bdf8;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.45);
+    }
+
+    .fighter-card.p1-pick.p2-pick {
+      border-color: #f59e0b;
+      box-shadow: 0 0 26px rgba(245, 158, 11, 0.55);
+    }
+
+    .badge-row {
+      display: flex;
+      gap: 4px;
+      min-height: 20px;
+    }
+
+    .pick-badge {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .pick-badge.p1 { background: #dc2626; color: #fff; }
+    .pick-badge.p2 { background: #0284c7; color: #fff; }
+
+    .portrait-svg {
+      width: clamp(54px, 8vw, 88px);
+      height: clamp(54px, 8vw, 88px);
+    }
+
+    .fighter-name {
+      font-size: clamp(0.85rem, 1.6vw, 1.15rem);
+      letter-spacing: 1.5px;
+      color: #fff;
+    }
+
+    .fighter-style {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: clamp(0.65rem, 1.05vw, 0.78rem);
+      color: #d1d5db;
+      line-height: 1.25;
+    }
+
+    .stat-bars {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 0.62rem;
+      color: #9ca3af;
+    }
+
+    .stat-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-line span { width: 38px; text-align: left; }
+    .stat-track {
+      flex: 1;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .stat-fill { height: 100%; border-radius: 999px; }
+
+    .select-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .picking-status {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: clamp(0.75rem, 1.3vw, 0.92rem);
+      color: #e5e7eb;
+    }
+
+    /* =========================================================
+       PAUSE / MATCH OVER MODAL INSIDE STAGE
+       ========================================================= */
+    .stage-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 5, 10, 0.76);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 15;
+      backdrop-filter: blur(3px);
+    }
+
+    .stage-modal.show {
+      display: flex;
+    }
+
+    .stage-modal h2 {
+      font-size: clamp(1.8rem, 4.5vw, 3.2rem);
+      letter-spacing: 4px;
+      color: #fbbf24;
+      text-shadow: 0 4px 0 #7f1d1d, 0 0 28px rgba(239, 68, 68, 0.8);
+    }
+
+    .stage-modal p {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: #e5e7eb;
+      font-size: 1rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    /* =========================================================
+       CONTROLS LEGEND & TOUCH CONTROLS
+       ========================================================= */
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(212, 166, 58, 0.35);
+      border-radius: 10px;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 0.8rem;
+      color: #d1d5db;
+    }
+
+    .legend strong {
+      color: #fbbf24;
+      letter-spacing: 0.5px;
+    }
+
+    .touch-pad {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 8px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(212, 166, 58, 0.35);
+      border-radius: 10px;
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      .touch-pad { display: flex; }
+    }
+
+    .touch-group {
+      display: grid;
+      grid-template-columns: repeat(3, 46px);
+      gap: 6px;
+    }
+
+    .touch-btn {
+      height: 44px;
+      border-radius: 8px;
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      background: rgba(30, 27, 38, 0.92);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.72rem;
+      touch-action: none;
+    }
+
+    .touch-btn:active {
+      background: #dc2626;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: rgba(20, 20, 30, 0.95);
+      border: 1px solid #fbbf24;
+      color: #fef3c7;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 0.82rem;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Arcade Utility Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="dragon">&#9876;</span>
+        <span>KOMBAT ARENA <span class="dragon">2D</span></span>
+      </div>
+      <div class="controls-bar">
+        <button class="btn" id="btnMute" type="button">Sound: ON</button>
+        <button class="btn" id="btnPause" type="button">Pause</button>
+        <button class="btn" id="btnRematch" type="button">Rematch</button>
+        <button class="btn" id="btnCharSelect" type="button">Fighters</button>
+      </div>
+    </header>
+
+    <!-- Main Game Stage -->
+    <main class="stage-wrapper" id="stageWrapper">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Character Select Overlay -->
+      <section class="overlay" id="selectOverlay" aria-label="Character Select">
+        <div class="select-header">
+          <h1>CHOOSE YOUR KOMBATANT</h1>
+          <div class="select-sub">BEST OF 3 ROUNDS &bull; SPECIAL METER &bull; FINISH HIM FATALITY</div>
+          <div class="mode-row">
+            <button class="btn active-mode" id="modeAI" type="button">1P vs AI</button>
+            <button class="btn" id="mode2P" type="button">2P Local</button>
+            <button class="btn active-mode" id="diffEasy" type="button">AI: Warrior</button>
+            <button class="btn" id="diffHard" type="button">AI: Elder God</button>
+          </div>
+        </div>
+
+        <div class="fighter-grid" id="fighterGrid"></div>
+
+        <div class="select-footer">
+          <div class="picking-status" id="pickingStatus">
+            Click a fighter to lock <strong>P1</strong>, then <strong>P2 / AI</strong>.
+          </div>
+          <button class="btn primary" id="btnStartFight" type="button">FIGHT!</button>
+        </div>
+      </section>
+
+      <!-- Pause / Match Over Modal -->
+      <div class="stage-modal" id="stageModal">
+        <h2 id="modalTitle">PAUSED</h2>
+        <p id="modalSubtitle">Match suspended</p>
+        <div class="modal-actions">
+          <button class="btn primary" id="modalResume" type="button">Resume</button>
+          <button class="btn" id="modalRematch" type="button">Rematch</button>
+          <button class="btn" id="modalSelect" type="button">Character Select</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Touch Controls for Mobile/Tablet -->
+    <div class="touch-pad" id="touchPad">
+      <div class="touch-group">
+        <div></div>
+        <button class="touch-btn" data-key="KeyW" type="button">UP</button>
+        <div></div>
+        <button class="touch-btn" data-key="KeyA" type="button">LEFT</button>
+        <button class="touch-btn" data-key="KeyS" type="button">DOWN</button>
+        <button class="touch-btn" data-key="KeyD" type="button">RIGHT</button>
+      </div>
+      <div class="touch-group">
+        <button class="touch-btn" data-key="KeyF" type="button">PUNCH</button>
+        <button class="touch-btn" data-key="KeyG" type="button">KICK</button>
+        <button class="touch-btn" data-key="KeyH" type="button">BLOCK</button>
+        <button class="touch-btn" data-key="KeyJ" type="button">SPEC</button>
+        <button class="touch-btn" data-key="KeyK" type="button">FATAL</button>
+        <div></div>
+      </div>
+    </div>
+
+    <!-- Controls Legend -->
+    <footer class="legend">
+      <div>
+        <strong>P1:</strong> Move <code>WASD</code> &bull; Punch <code>F</code> &bull; Kick <code>G</code> &bull; Block <code>H</code> &bull; Special <code>J</code> &bull; Fatality <code>K</code> (on FINISH HIM)
+      </div>
+      <div>
+        <strong>P2 (2P Local):</strong> Move <code>Arrows</code> &bull; Punch <code>Numpad1 / L</code> &bull; Kick <code>Numpad2 / ;</code> &bull; Block <code>Numpad3 / '</code> &bull; Special <code>Numpad4 / Enter</code>
+      </div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =========================================================
+         1. ROSTER DEFINITIONS
+         ========================================================= */
+      const FIGHTERS = {
+        scorpion: {
+          id: "scorpion",
+          name: "SCORPION",
+          title: "Crimson Ninja",
+          style: "Hellfire Kunai & Rush",
+          primary: "#dc2626",
+          secondary: "#f59e0b",
+          accent: "#fef08a",
+          scarf: "#ef4444",
+          stats: { power: 82, speed: 90, guard: 72 },
+          maxHp: 1000,
+          moveSpeed: 390,
+          jumpForce: -760,
+          gravity: 1950,
+          projColor: "#f97316",
+          projName: "HELLFIRE KUNAI"
+        },
+        subzero: {
+          id: "subzero",
+          name: "SUB-ZERO",
+          title: "Frost Striker",
+          style: "Cryo Blast & Guard",
+          primary: "#0284c7",
+          secondary: "#7dd3fc",
+          accent: "#e0f2fe",
+          scarf: "#38bdf8",
+          stats: { power: 78, speed: 82, guard: 92 },
+          maxHp: 1040,
+          moveSpeed: 355,
+          jumpForce: -735,
+          gravity: 1950,
+          projColor: "#38bdf8",
+          projName: "ICE BLAST"
+        },
+        bruiser: {
+          id: "bruiser",
+          name: "TITAN",
+          title: "Shadow Bruiser",
+          style: "Heavy Crush & Uppercut",
+          primary: "#7c3aed",
+          secondary: "#d97706",
+          accent: "#ede9fe",
+          scarf: "#a855f7",
+          stats: { power: 98, speed: 68, guard: 86 },
+          maxHp: 1140,
+          moveSpeed: 300,
+          jumpForce: -690,
+          gravity: 2050,
+          projColor: "#c084fc",
+          projName: "VOID WAVE"
+        }
+      };
+
+      const FIGHTER_LIST = Object.values(FIGHTERS);
+
+      /* =========================================================
+         2. SYNTHESIZED WEB AUDIO ARCADE ENGINE
+         ========================================================= */
+      class ArcadeAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+
+        ensureContext() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        }
+
+        playTone(freq, endFreq, duration, type = "sawtooth", gainPeak = 0.14, delay = 0) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(gainPeak, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+
+        playNoise(duration, gainPeak = 0.16, filterFreq = 900) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const bufferSize = Math.floor(ctx.sampleRate * duration);
+          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.45));
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buffer;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.value = filterFreq;
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(gainPeak, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          src.start();
+        }
+
+        hit(heavy = false) {
+          this.playNoise(heavy ? 0.22 : 0.11, heavy ? 0.26 : 0.14, heavy ? 520 : 1200);
+          this.playTone(heavy ? 160 : 250, heavy ? 42 : 85, heavy ? 0.24 : 0.12, "square", heavy ? 0.18 : 0.11);
+        }
+
+        block() {
+          this.playTone(540, 260, 0.09, "triangle", 0.14);
+          this.playNoise(0.06, 0.09, 2400);
+        }
+
+        projectile() {
+          this.playTone(760, 190, 0.18, "sawtooth", 0.12);
+          this.playNoise(0.14, 0.08, 1800);
+        }
+
+        gong() {
+          this.playTone(110, 96, 1.1, "triangle", 0.22);
+          this.playTone(165, 148, 0.9, "sine", 0.12, 0.03);
+          this.playTone(277, 240, 0.7, "sawtooth", 0.05, 0.05);
+        }
+
+        ko() {
+          this.playNoise(0.65, 0.3, 320);
+          this.playTone(130, 32, 0.75, "sawtooth", 0.24);
+        }
+
+        fatality() {
+          this.playNoise(0.9, 0.35, 420);
+          this.playTone(220, 40, 0.9, "sawtooth", 0.24);
+          this.playTone(440, 110, 0.5, "square", 0.12, 0.12);
+        }
+      }
+
+      /* =========================================================
+         3. CANVAS & LAYOUT SETUP
+         ========================================================= */
+      const STAGE_W = 1280;
+      const STAGE_H = 720;
+      const FLOOR_Y = 596;
+
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = STAGE_W;
+      canvas.height = STAGE_H;
+
+      const audio = new ArcadeAudio();
+
+      /* =========================================================
+         4. UI REFERENCES & TOAST
+         ========================================================= */
+      const selectOverlay = document.getElementById("selectOverlay");
+      const fighterGrid = document.getElementById("fighterGrid");
+      const pickingStatus = document.getElementById("pickingStatus");
+      const stageModal = document.getElementById("stageModal");
+      const modalTitle = document.getElementById("modalTitle");
+      const modalSubtitle = document.getElementById("modalSubtitle");
+      const toastEl = document.getElementById("toast");
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
+      }
+
+      /* =========================================================
+         5. GAME STATE
+         ========================================================= */
+      const game = {
+        mode: "AI", // "AI" or "2P"
+        aiDifficulty: "WARRIOR", // "WARRIOR" or "ELDER"
+        p1Id: "scorpion",
+        p2Id: "subzero",
+        pickStep: 1, // 1 = picking P1, 2 = picking P2
+        phase: "SELECT", // SELECT, INTRO, FIGHT, KO, FINISH_HIM, FATALITY, MATCH_OVER
+        paused: false,
+        round: 1,
+        maxRounds: 3,
+        timer: 99,
+        timerAcc: 0,
+        phaseTimer: 0,
+        bannerText: "",
+        bannerSub: "",
+        bannerScale: 1,
+        bannerAlpha: 0,
+        hitStop: 0,
+        shakeTime: 0,
+        shakeMag: 0,
+        flashAlpha: 0,
+        flashColor: "#fff",
+        time: 0,
+        finishTarget: null,
+        fatalityDone: false,
+        matchWinner: null,
+        p1: null,
+        p2: null,
+        projectiles: [],
+        particles: [],
+        floatingTexts: []
+      };
+
+      /* =========================================================
+         6. FIGHTER ENTITY CLASS
+         ========================================================= */
+      class Fighter {
+        constructor(config, slot) {
+          this.cfg = config;
+          this.slot = slot; // 1 or 2
+          this.width = 76;
+          this.height = 156;
+          this.resetRound();
+          this.wins = 0;
+        }
+
+        resetRound() {
+          this.x = this.slot === 1 ? 330 : STAGE_W - 330;
+          this.y = FLOOR_Y;
+          this.vx = 0;
+          this.vy = 0;
+          this.facing = this.slot === 1 ? 1 : -1;
+          this.hp = this.cfg.maxHp;
+          this.trailHp = this.cfg.maxHp;
+          this.meter = 0; // 0..100
+          this.state = "IDLE"; // IDLE, WALK, CROUCH, JUMP, ATTACK, BLOCK, HITSTUN, KO, FATAL_VICTIM
+          this.crouching = false;
+          this.blocking = false;
+          this.attackType = null; // PUNCH, KICK, SPECIAL
+          this.attackTimer = 0;
+          this.attackDuration = 0;
+          this.attackHitDone = false;
+          this.hitstunTimer = 0;
+          this.comboCount = 0;
+          this.comboTimer = 0;
+          this.animTime = 0;
+          this.aiTimer = 0.25;
+          this.aiAction = "IDLE";
+          this.flashWhite = 0;
+        }
+
+        get isGrounded() {
+          return this.y >= FLOOR_Y - 0.5;
+        }
+
+        gainMeter(amount) {
+          this.meter = Math.min(100, this.meter + amount);
+        }
+
+        startAttack(type) {
+          if (this.state === "HITSTUN" || this.state === "KO" || this.state === "FATAL_VICTIM") return;
+          if (this.attackTimer > 0) return;
+
+          if (type === "SPECIAL") {
+            if (this.meter < 50) return;
+            this.meter -= 50;
+            this.attackType = "SPECIAL";
+            this.attackDuration = 0.42;
+            this.attackTimer = 0.42;
+            this.attackHitDone = false;
+            this.state = "ATTACK";
+            this.vx = 0;
+            audio.projectile();
+            return;
+          }
+
+          this.attackType = type;
+          this.attackDuration = type === "PUNCH" ? 0.24 : 0.36;
+          this.attackTimer = this.attackDuration;
+          this.attackHitDone = false;
+          this.state = "ATTACK";
+          if (this.isGrounded) {
+            this.vx = this.facing * (type === "PUNCH" ? 95 : 175);
+          }
+        }
+
+        getHitbox() {
+          if (this.state !== "ATTACK" || this.attackHitDone) return null;
+          const progress = 1 - this.attackTimer / this.attackDuration;
+          if (progress < 0.28 || progress > 0.72) return null;
+          if (this.attackType === "SPECIAL") return null;
+
+          const reach = this.attackType === "PUNCH" ? 96 : 128;
+          const boxH = this.attackType === "PUNCH" ? 44 : 58;
+          const boxY = this.y - (this.attackType === "PUNCH" ? 114 : 96);
+          const boxX = this.facing === 1 ? this.x + 18 : this.x - 18 - reach;
+          return { x: boxX, y: boxY, w: reach, h: boxH };
+        }
+
+        getHurtbox() {
+          const h = this.crouching && this.isGrounded ? 104 : this.height;
+          return {
+            x: this.x - this.width * 0.46,
+            y: this.y - h,
+            w: this.width * 0.92,
+            h
+          };
+        }
+
+        takeHit(damage, knockbackX, hitstun, isHeavy, attacker, isProjectile = false) {
+          if (this.state === "KO" || this.state === "FATAL_VICTIM") return;
+
+          const blocked = this.blocking && this.isGrounded && this.state !== "HITSTUN";
+          if (blocked) {
+            const chip = Math.round(damage * 0.16);
+            this.hp = Math.max(1, this.hp - chip);
+            this.vx = knockbackX * 0.35;
+            this.hitstunTimer = 0.14;
+            this.state = "BLOCK";
+            this.gainMeter(6);
+            attacker.gainMeter(5);
+            audio.block();
+            spawnSparks(this.x + this.facing * 24, this.y - 95, "#7dd3fc", 10, 260);
+            addFloatingText(this.x, this.y - 165, "BLOCK", "#7dd3fc");
+            triggerShake(0.08, 4);
+            return;
+          }
+
+          this.hp = Math.max(0, this.hp - damage);
+          this.vx = knockbackX;
+          if (!this.isGrounded) this.vy = -260;
+          this.hitstunTimer = hitstun;
+          this.state = "HITSTUN";
+          this.attackTimer = 0;
+          this.attackType = null;
+          this.flashWhite = 0.12;
+
+          attacker.comboCount += 1;
+          attacker.comboTimer = 1.1;
+          attacker.gainMeter(isHeavy ? 18 : 11);
+          this.gainMeter(8);
+
+          audio.hit(isHeavy || isProjectile);
+          game.hitStop = isHeavy || isProjectile ? 0.085 : 0.04;
+          triggerShake(isHeavy ? 0.22 : 0.11, isHeavy ? 13 : 6);
+
+          const sparkColor = isProjectile ? attacker.cfg.projColor : "#ef4444";
+          spawnSparks(this.x, this.y - 102, sparkColor, isHeavy ? 24 : 13, isHeavy ? 460 : 280);
+          spawnBloodEmbers(this.x, this.y - 102, isHeavy ? 14 : 6);
+
+          if (attacker.comboCount >= 2) {
+            addFloatingText(attacker.x, attacker.y - 188, `${attacker.comboCount} HIT COMBO!`, "#fbbf24");
+          }
+        }
+
+        update(dt, opponent) {
+          this.animTime += dt;
+          if (this.flashWhite > 0) this.flashWhite = Math.max(0, this.flashWhite - dt);
+          if (this.comboTimer > 0) {
+            this.comboTimer -= dt;
+            if (this.comboTimer <= 0) this.comboCount = 0;
+          }
+
+          // Smooth damage trail drain
+          if (this.trailHp > this.hp) {
+            this.trailHp = Math.max(this.hp, this.trailHp - 420 * dt);
+          } else {
+            this.trailHp = this.hp;
+          }
+
+          // Face opponent when neutral
+          if (
+            game.phase === "FIGHT" &&
+            this.state !== "ATTACK" &&
+            this.state !== "HITSTUN" &&
+            this.state !== "KO"
+          ) {
+            this.facing = opponent.x >= this.x ? 1 : -1;
+          }
+
+          // Timers
+          if (this.attackTimer > 0) {
+            this.attackTimer -= dt;
+            const progress = 1 - this.attackTimer / this.attackDuration;
+            if (this.attackType === "SPECIAL" && !this.attackHitDone && progress >= 0.45) {
+              this.attackHitDone = true;
+              spawnProjectile(this);
+            }
+            if (this.attackTimer <= 0) {
+              this.attackType = null;
+              if (this.state === "ATTACK") this.state = this.isGrounded ? "IDLE" : "JUMP";
+            }
+          }
+
+          if (this.hitstunTimer > 0) {
+            this.hitstunTimer -= dt;
+            if (this.hitstunTimer <= 0 && this.state !== "KO" && this.state !== "FATAL_VICTIM") {
+              this.state = this.isGrounded ? "IDLE" : "JUMP";
+            }
+          }
+
+          // Physics
+          this.x += this.vx * dt;
+          this.y += this.vy * dt;
+
+          if (!this.isGrounded) {
+            this.vy += this.cfg.gravity * dt;
+          } else {
+            this.y = FLOOR_Y;
+            this.vy = 0;
+            if (this.state === "JUMP") this.state = "IDLE";
+          }
+
+          // Friction
+          const damping = this.isGrounded ? 0.82 : 0.96;
+          this.vx *= Math.pow(damping, dt * 60);
+
+          // Arena bounds
+          const margin = 64;
+          if (this.x < margin) { this.x = margin; this.vx = 0; }
+          if (this.x > STAGE_W - margin) { this.x = STAGE_W - margin; this.vx = 0; }
+
+          // Prevent overlapping bodies
+          const minDist = 66;
+          const dx = opponent.x - this.x;
+          if (Math.abs(dx) < minDist && Math.abs(this.y - opponent.y) < 90 && this.state !== "KO") {
+            const push = (minDist - Math.abs(dx)) * 0.5;
+            const dir = dx >= 0 ? -1 : 1;
+            this.x += dir * push;
+            opponent.x -= dir * push;
+          }
+        }
+
+        draw() {
+          ctx.save();
+          ctx.translate(this.x, this.y);
+
+          // Ground shadow
+          const heightAbove = Math.max(0, FLOOR_Y - this.y);
+          const shadowScale = Math.max(0.35, 1 - heightAbove / 360);
+          ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+          ctx.beginPath();
+          ctx.ellipse(0, 4, 52 * shadowScale, 12 * shadowScale, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.scale(this.facing, 1);
+
+          const isHeavy = this.cfg.id === "bruiser";
+          const bodyW = isHeavy ? 56 : 42;
+          const crouchOffset = this.crouching && this.isGrounded ? 42 : 0;
+          const bob = this.state === "IDLE" ? Math.sin(this.animTime * 6) * 4 : 0;
+          const lean = this.state === "WALK" ? Math.sin(this.animTime * 14) * 7 : 0;
+
+          const primary = this.flashWhite > 0 ? "#ffffff" : this.cfg.primary;
+          const secondary = this.flashWhite > 0 ? "#ffffff" : this.cfg.secondary;
+
+          // KO / Victim slump
+          if (this.state === "KO" || this.state === "FATAL_VICTIM") {
+            ctx.rotate(-Math.PI * 0.44);
+            ctx.translate(0, -24);
+          }
+
+          // Legs
+          const stride = this.state === "WALK" ? Math.sin(this.animTime * 14) * 20 : 0;
+          ctx.fillStyle = "#161622";
+          ctx.beginPath();
+          ctx.roundRect(-24 + stride, -68 + crouchOffset * 0.5, 22, 68 - crouchOffset * 0.5, 7);
+          ctx.roundRect(4 - stride, -68 + crouchOffset * 0.5, 22, 68 - crouchOffset * 0.5, 7);
+          ctx.fill();
+
+          // Shin guards
+          ctx.fillStyle = primary;
+          ctx.fillRect(-23 + stride, -34 + crouchOffset * 0.3, 20, 22);
+          ctx.fillRect(5 - stride, -34 + crouchOffset * 0.3, 20, 22);
+
+          // Torso
+          ctx.fillStyle = primary;
+          ctx.beginPath();
+          ctx.roundRect(-bodyW * 0.5 + lean * 0.4, -132 + crouchOffset + bob, bodyW, 68, 12);
+          ctx.fill();
+
+          // Chest harness / sash
+          ctx.fillStyle = secondary;
+          ctx.fillRect(-bodyW * 0.44 + lean * 0.4, -114 + crouchOffset + bob, bodyW * 0.88, 12);
+
+          // Flowing scarf / cape
+          const wave = Math.sin(this.animTime * 11) * 10;
+          ctx.strokeStyle = this.cfg.scarf;
+          ctx.lineWidth = isHeavy ? 14 : 9;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(-bodyW * 0.35, -124 + crouchOffset + bob);
+          ctx.quadraticCurveTo(-68, -116 + wave, -104, -92 + wave * 1.4);
+          ctx.stroke();
+
+          // Head & Mask
+          const headY = -154 + crouchOffset + bob;
+          ctx.fillStyle = "#e5b899";
+          ctx.beginPath();
+          ctx.arc(lean * 0.5, headY, isHeavy ? 22 : 19, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Hood / cowl
+          ctx.fillStyle = primary;
+          ctx.beginPath();
+          ctx.arc(lean * 0.5, headY - 2, isHeavy ? 23 : 20, Math.PI * 0.9, Math.PI * 2.15);
+          ctx.fill();
+
+          // Face mask
+          ctx.fillStyle = "#12121a";
+          ctx.fillRect(-15 + lean * 0.5, headY + 1, 34, 15);
+
+          // Glowing eyes
+          ctx.fillStyle = this.cfg.accent;
+          ctx.fillRect(4 + lean * 0.5, headY - 4, 11, 5);
+
+          // Arms & Attacks
+          ctx.strokeStyle = primary;
+          ctx.lineWidth = isHeavy ? 18 : 14;
+          ctx.lineCap = "round";
+
+          let ext = 0;
+          if (this.state === "ATTACK") {
+            const p = 1 - this.attackTimer / this.attackDuration;
+            const curve = Math.sin(p * Math.PI);
+            ext = this.attackType === "PUNCH" ? curve * 68 : this.attackType === "KICK" ? curve * 88 : curve * 46;
+          }
+
+          if (this.state === "ATTACK" && this.attackType === "KICK") {
+            // High/mid kick
+            ctx.strokeStyle = secondary;
+            ctx.lineWidth = 18;
+            ctx.beginPath();
+            ctx.moveTo(10, -78 + crouchOffset * 0.4);
+            ctx.lineTo(44 + ext, -96 + crouchOffset * 0.4);
+            ctx.stroke();
+          } else {
+            // Punch / Special arm
+            ctx.beginPath();
+            ctx.moveTo(6, -112 + crouchOffset + bob);
+            ctx.lineTo(38 + ext, -108 + crouchOffset + bob);
+            ctx.stroke();
+
+            // Fist glow on special
+            if (this.state === "ATTACK" && this.attackType === "SPECIAL") {
+              ctx.fillStyle = this.cfg.projColor;
+              ctx.beginPath();
+              ctx.arc(44 + ext, -108 + crouchOffset + bob, 18, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // Block shield effect
+          if (this.blocking && this.isGrounded && this.state !== "HITSTUN") {
+            ctx.strokeStyle = "rgba(125, 211, 252, 0.85)";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(22, -92 + crouchOffset * 0.5, 58, -Math.PI * 0.45, Math.PI * 0.45);
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      /* =========================================================
+         7. PROJECTILES, PARTICLES & FLOATING TEXT
+         ========================================================= */
+      function spawnProjectile(owner) {
+        game.projectiles.push({
+          owner,
+          x: owner.x + owner.facing * 56,
+          y: owner.y - 106,
+          vx: owner.facing * 690,
+          radius: owner.cfg.id === "bruiser" ? 28 : 20,
+          color: owner.cfg.projColor,
+          damage: owner.cfg.id === "bruiser" ? 135 : 105,
+          life: 1.6,
+          rot: 0
+        });
+      }
+
+      function spawnSparks(x, y, color, count, speed) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spd = (0.3 + Math.random() * 0.7) * speed;
+          game.particles.push({
+            x, y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd - 90,
+            size: 3 + Math.random() * 5,
+            color,
+            life: 0.25 + Math.random() * 0.35,
+            maxLife: 0.6,
+            gravity: 780
+          });
+        }
+      }
+
+      function spawnBloodEmbers(x, y, count) {
+        for (let i = 0; i < count; i++) {
+          const angle = -Math.PI * Math.random();
+          const spd = 120 + Math.random() * 340;
+          game.particles.push({
+            x, y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            size: 4 + Math.random() * 6,
+            color: Math.random() > 0.35 ? "#b91c1c" : "#f59e0b",
+            life: 0.45 + Math.random() * 0.45,
+            maxLife: 0.9,
+            gravity: 920
+          });
+        }
+      }
+
+      function addFloatingText(x, y, text, color) {
+        game.floatingTexts.push({ x, y, text, color, life: 0.85, vy: -75 });
+      }
+
+      function triggerShake(duration, magnitude) {
+        game.shakeTime = Math.max(game.shakeTime, duration);
+        game.shakeMag = Math.max(game.shakeMag, magnitude);
+      }
+
+      function triggerFlash(color, alpha) {
+        game.flashColor = color;
+        game.flashAlpha = Math.max(game.flashAlpha, alpha);
+      }
+
+      /* =========================================================
+         8. INPUT HANDLING (KEYBOARD + TOUCH)
+         ========================================================= */
+      const keys = Object.create(null);
+
+      window.addEventListener("keydown", (e) => {
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+          e.preventDefault();
+        }
+        if (e.code === "Escape") {
+          togglePause();
+          return;
+        }
+        if (!keys[e.code]) {
+          keys[e.code] = true;
+          handleKeyPress(e.code);
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        keys[e.code] = false;
+      });
+
+      function handleKeyPress(code) {
+        if (game.paused || game.phase === "SELECT") return;
+
+        // P1 attacks
+        if (code === "KeyF") game.p1.startAttack("PUNCH");
+        if (code === "KeyG") game.p1.startAttack("KICK");
+        if (code === "KeyJ") game.p1.startAttack("SPECIAL");
+        if (code === "KeyK" && game.phase === "FINISH_HIM" && game.finishTarget === game.p2) {
+          triggerFatality(game.p1, game.p2);
+        }
+
+        // P2 attacks (2P Local)
+        if (game.mode === "2P") {
+          if (code === "Numpad1" || code === "KeyL") game.p2.startAttack("PUNCH");
+          if (code === "Numpad2" || code === "Semicolon") game.p2.startAttack("KICK");
+          if (code === "Numpad4" || code === "Enter") game.p2.startAttack("SPECIAL");
+          if (code === "Numpad5" && game.phase === "FINISH_HIM" && game.finishTarget === game.p1) {
+            triggerFatality(game.p2, game.p1);
+          }
+        }
+      }
+
+      // Touch buttons
+      document.querySelectorAll(".touch-btn").forEach((btn) => {
+        const code = btn.dataset.key;
+        const down = (ev) => {
+          ev.preventDefault();
+          keys[code] = true;
+          handleKeyPress(code);
+        };
+        const up = (ev) => {
+          ev.preventDefault();
+          keys[code] = false;
+        };
+        btn.addEventListener("pointerdown", down);
+        btn.addEventListener("pointerup", up);
+        btn.addEventListener("pointercancel", up);
+        btn.addEventListener("pointerleave", up);
+      });
+
+      function applyPlayerControls(fighter, isP1) {
+        if (
+          game.phase !== "FIGHT" ||
+          fighter.state === "HITSTUN" ||
+          fighter.state === "KO" ||
+          fighter.state === "FATAL_VICTIM"
+        ) {
+          fighter.blocking = false;
+          fighter.crouching = false;
+          return;
+        }
+
+        const left = isP1 ? keys["KeyA"] : keys["ArrowLeft"];
+        const right = isP1 ? keys["KeyD"] : keys["ArrowRight"];
+        const up = isP1 ? keys["KeyW"] : keys["ArrowUp"];
+        const down = isP1 ? keys["KeyS"] : keys["ArrowDown"];
+        const block = isP1 ? keys["KeyH"] : (keys["Numpad3"] || keys["Quote"]);
+
+        fighter.blocking = Boolean(block);
+        fighter.crouching = Boolean(down);
+
+        if (fighter.state === "ATTACK") return;
+
+        if (fighter.blocking) {
+          fighter.state = "BLOCK";
+          fighter.vx *= 0.7;
+          return;
+        }
+
+        if (up && fighter.isGrounded) {
+          fighter.vy = fighter.cfg.jumpForce;
+          fighter.state = "JUMP";
+        }
+
+        if (left && !right) {
+          fighter.vx = -fighter.cfg.moveSpeed;
+          if (fighter.isGrounded) fighter.state = "WALK";
+        } else if (right && !left) {
+          fighter.vx = fighter.cfg.moveSpeed;
+          if (fighter.isGrounded) fighter.state = "WALK";
+        } else if (fighter.isGrounded) {
+          fighter.state = fighter.crouching ? "CROUCH" : "IDLE";
+        }
+      }
+
+      /* =========================================================
+         9. AI STATE MACHINE
+         ========================================================= */
+      function applyAI(ai, target, dt) {
+        if (game.phase !== "FIGHT" || ai.state === "HITSTUN" || ai.state === "KO") {
+          ai.blocking = false;
+          return;
+        }
+
+        const dist = Math.abs(target.x - ai.x);
+        const isElder = game.aiDifficulty === "ELDER";
+
+        ai.aiTimer -= dt;
+        if (ai.aiTimer <= 0) {
+          ai.aiTimer = isElder ? 0.16 + Math.random() * 0.18 : 0.32 + Math.random() * 0.35;
+
+          if (target.state === "ATTACK" && dist < 210 && Math.random() < (isElder ? 0.72 : 0.35)) {
+            ai.aiAction = "BLOCK";
+          } else if (dist > 340) {
+            ai.aiAction = ai.meter >= 50 && Math.random() < (isElder ? 0.55 : 0.25) ? "SPECIAL" : "APPROACH";
+          } else if (dist > 140) {
+            const r = Math.random();
+            if (r < 0.55) ai.aiAction = "APPROACH";
+            else if (r < 0.8 && ai.meter >= 50) ai.aiAction = "SPECIAL";
+            else ai.aiAction = "JUMP";
+          } else {
+            const r = Math.random();
+            if (r < 0.36) ai.aiAction = "PUNCH";
+            else if (r < 0.72) ai.aiAction = "KICK";
+            else if (r < 0.88) ai.aiAction = "BLOCK";
+            else ai.aiAction = "RETREAT";
+          }
+        }
+
+        ai.blocking = ai.aiAction === "BLOCK";
+        if (ai.state === "ATTACK") return;
+
+        if (ai.blocking) {
+          ai.state = "BLOCK";
+          return;
+        }
+
+        if (ai.aiAction === "APPROACH") {
+          ai.vx = ai.facing * ai.cfg.moveSpeed * (isElder ? 0.95 : 0.75);
+          if (ai.isGrounded) ai.state = "WALK";
+        } else if (ai.aiAction === "RETREAT") {
+          ai.vx = -ai.facing * ai.cfg.moveSpeed * 0.7;
+          if (ai.isGrounded) ai.state = "WALK";
+        } else if (ai.aiAction === "JUMP" && ai.isGrounded) {
+          ai.vy = ai.cfg.jumpForce;
+          ai.state = "JUMP";
+          ai.aiAction = "IDLE";
+        } else if (ai.aiAction === "PUNCH") {
+          ai.startAttack("PUNCH");
+          ai.aiAction = "IDLE";
+        } else if (ai.aiAction === "KICK") {
+          ai.startAttack("KICK");
+          ai.aiAction = "IDLE";
+        } else if (ai.aiAction === "SPECIAL") {
+          ai.startAttack("SPECIAL");
+          ai.aiAction = "IDLE";
+        } else if (ai.isGrounded) {
+          ai.state = "IDLE";
+        }
+      }
+
+      /* =========================================================
+         10. ROUND, FINISH HIM & FATALITY FLOW
+         ========================================================= */
+      function setBanner(text, sub = "", duration = 1.4) {
+        game.bannerText = text;
+        game.bannerSub = sub;
+        game.bannerAlpha = 1;
+        game.bannerScale = 1.45;
+        game.phaseTimer = duration;
+      }
+
+      function startMatch() {
+        selectOverlay.classList.add("hidden");
+        stageModal.classList.remove("show");
+        game.paused = false;
+        game.round = 1;
+        game.matchWinner = null;
+        game.p1 = new Fighter(FIGHTERS[game.p1Id], 1);
+        game.p2 = new Fighter(FIGHTERS[game.p2Id], 2);
+        startRound(1);
+      }
+
+      function startRound(roundNum) {
+        game.round = roundNum;
+        game.timer = 99;
+        game.timerAcc = 0;
+        game.projectiles = [];
+        game.fatalityDone = false;
+        game.finishTarget = null;
+        game.p1.resetRound();
+        game.p2.resetRound();
+        game.phase = "INTRO";
+        setBanner(`ROUND ${roundNum}`, "GET READY", 1.25);
+        audio.gong();
+      }
+
+      function triggerFatality(winner, loser) {
+        if (game.fatalityDone) return;
+        game.fatalityDone = true;
+        game.phase = "FATALITY";
+        game.phaseTimer = 2.8;
+        loser.state = "FATAL_VICTIM";
+        winner.x = loser.x - winner.facing * 95;
+        winner.facing = loser.x >= winner.x ? 1 : -1;
+
+        audio.fatality();
+        triggerFlash("#dc2626", 0.72);
+        triggerShake(0.95, 22);
+        spawnBloodEmbers(loser.x, loser.y - 105, 85);
+        spawnSparks(loser.x, loser.y - 105, winner.cfg.projColor, 65, 620);
+        setBanner("FATALITY!", `${winner.cfg.name} WINS`, 2.8);
+      }
+
+      function finishRound(winner, loser, reason) {
+        game.phase = "KO";
+        game.phaseTimer = 1.6;
+        winner.wins += 1;
+        loser.hp = 0;
+        loser.state = "KO";
+        audio.ko();
+        triggerShake(0.45, 16);
+
+        const neededWins = Math.ceil(game.maxRounds / 2);
+        const isFinalDecidingRound = winner.wins >= neededWins;
+
+        if (isFinalDecidingRound && reason === "KO") {
+          game.phase = "FINISH_HIM";
+          game.phaseTimer = 4.2;
+          game.finishTarget = loser;
+          const hint = game.mode === "AI" ? "PRESS K FOR FATALITY!" : "FATALITY PROMPT!";
+          setBanner("FINISH HIM!", hint, 4.2);
+          if (game.mode === "AI" && winner === game.p1) {
+            // Keep window open for player to press K
+          }
+        } else {
+          setBanner(reason === "TIME" ? "TIME OVER" : "K.O.", `${winner.cfg.name} TAKES ROUND`, 1.8);
+        }
+      }
+
+      function checkMatchEnd() {
+        const neededWins = Math.ceil(game.maxRounds / 2);
+        if (game.p1.wins >= neededWins || game.p2.wins >= neededWins) {
+          game.matchWinner = game.p1.wins >= neededWins ? game.p1 : game.p2;
+          game.phase = "MATCH_OVER";
+          modalTitle.textContent = `${game.matchWinner.cfg.name} WINS`;
+          modalSubtitle.textContent = `Final Score: ${game.p1.wins} - ${game.p2.wins}`;
+          modalResume.style.display = "none";
+          stageModal.classList.add("show");
+          return true;
+        }
+        return false;
+      }
+
+      /* =========================================================
+         11. COMBAT & SIMULATION LOOP
+         ========================================================= */
+      function rectsOverlap(a, b) {
+        return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+      }
+
+      function updateCombat(dt) {
+        if (game.phase !== "FIGHT") return;
+
+        // Round timer
+        game.timerAcc += dt;
+        if (game.timerAcc >= 1) {
+          game.timerAcc -= 1;
+          game.timer = Math.max(0, game.timer - 1);
+          if (game.timer === 0) {
+            if (game.p1.hp >= game.p2.hp) finishRound(game.p1, game.p2, "TIME");
+            else finishRound(game.p2, game.p1, "TIME");
+            return;
+          }
+        }
+
+        // Melee hitboxes
+        const pairs = [
+          [game.p1, game.p2],
+          [game.p2, game.p1]
+        ];
+        for (const [atk, def] of pairs) {
+          const hb = atk.getHitbox();
+          if (!hb) continue;
+          const hurt = def.getHurtbox();
+          if (rectsOverlap(hb, hurt)) {
+            atk.attackHitDone = true;
+            const heavy = atk.attackType === "KICK";
+            const baseDmg = heavy ? 115 : 68;
+            const powerMult = atk.cfg.stats.power / 82;
+            const dmg = Math.round(baseDmg * powerMult);
+            def.takeHit(dmg, atk.facing * (heavy ? 520 : 240), heavy ? 0.42 : 0.24, heavy, atk, false);
+          }
+        }
+
+        // Check KO
+        if (game.p1.hp <= 0) finishRound(game.p2, game.p1, "KO");
+        else if (game.p2.hp <= 0) finishRound(game.p1, game.p2, "KO");
+      }
+
+      function updateProjectiles(dt) {
+        for (let i = game.projectiles.length - 1; i >= 0; i--) {
+          const p = game.projectiles[i];
+          p.x += p.vx * dt;
+          p.life -= dt;
+          p.rot += dt * 16;
+
+          const target = p.owner === game.p1 ? game.p2 : game.p1;
+          const hurt = target.getHurtbox();
+          const hit =
+            p.x + p.radius > hurt.x &&
+            p.x - p.radius < hurt.x + hurt.w &&
+            p.y + p.radius > hurt.y &&
+            p.y - p.radius < hurt.y + hurt.h;
+
+          if (hit && game.phase === "FIGHT") {
+            target.takeHit(p.damage, Math.sign(p.vx) * 460, 0.36, true, p.owner, true);
+            game.projectiles.splice(i, 1);
+            continue;
+          }
+
+          if (p.life <= 0 || p.x < -80 || p.x > STAGE_W + 80) {
+            game.projectiles.splice(i, 1);
+          }
+        }
+      }
+
+      function updateParticles(dt) {
+        for (let i = game.particles.length - 1; i >= 0; i--) {
+          const pt = game.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vy += pt.gravity * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) game.particles.splice(i, 1);
+        }
+
+        for (let i = game.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = game.floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) game.floatingTexts.splice(i, 1);
+        }
+      }
+
+      function updatePhases(dt) {
+        if (game.bannerAlpha > 0) {
+          game.bannerScale += (1 - game.bannerScale) * Math.min(1, dt * 12);
+        }
+
+        if (game.phase === "INTRO") {
+          game.phaseTimer -= dt;
+          if (game.phaseTimer <= 0) {
+            game.phase = "FIGHT";
+            setBanner("FIGHT!", "", 0.85);
+          }
+        } else if (game.phase === "FIGHT") {
+          if (game.bannerAlpha > 0) {
+            game.bannerAlpha = Math.max(0, game.bannerAlpha - dt * 1.15);
+          }
+        } else if (game.phase === "KO") {
+          game.phaseTimer -= dt;
+          if (game.phaseTimer <= 0) {
+            if (!checkMatchEnd()) startRound(game.round + 1);
+          }
+        } else if (game.phase === "FINISH_HIM") {
+          game.phaseTimer -= dt;
+          if (game.phaseTimer <= 0) {
+            const winner = game.finishTarget === game.p1 ? game.p2 : game.p1;
+            triggerFatality(winner, game.finishTarget);
+          }
+        } else if (game.phase === "FATALITY") {
+          game.phaseTimer -= dt;
+          if (Math.random() < 0.45) {
+            spawnBloodEmbers(game.finishTarget.x, FLOOR_Y - 12, 5);
+          }
+          if (game.phaseTimer <= 0) {
+            checkMatchEnd();
+          }
+        }
+      }
+
+      /* =========================================================
+         12. RENDERING (ARENA, FIGHTERS, HUD, BANNERS)
+         ========================================================= */
+      function drawArena() {
+        // Sky gradient
+        const sky = ctx.createLinearGradient(0, 0, 0, FLOOR_Y);
+        sky.addColorStop(0, "#0b0711");
+        sky.addColorStop(0.55, "#230d16");
+        sky.addColorStop(1, "#3b1214");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, STAGE_W, FLOOR_Y);
+
+        // Distant moon / eclipse
+        ctx.fillStyle = "rgba(254, 202, 202, 0.14)";
+        ctx.beginPath();
+        ctx.arc(STAGE_W * 0.5, 195, 128, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Parallax pillars
+        const pillarPositions = [110, 310, 970, 1170];
+        for (const px of pillarPositions) {
+          ctx.fillStyle = "#120c16";
+          ctx.fillRect(px - 38, 40, 76, FLOOR_Y - 40);
+          ctx.fillStyle = "rgba(245, 158, 11, 0.14)";
+          ctx.fillRect(px - 38, 40, 8, FLOOR_Y - 40);
+        }
+
+        // Torch flames
+        const torchX = [210, 1070];
+        for (const tx of torchX) {
+          const flicker = Math.sin(game.time * 18 + tx) * 8;
+          const grad = ctx.createRadialGradient(tx, 340, 6, tx, 340, 120);
+          grad.addColorStop(0, "rgba(251, 191, 36, 0.55)");
+          grad.addColorStop(0.5, "rgba(239, 68, 68, 0.2)");
+          grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(tx, 340, 120, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#f97316";
+          ctx.beginPath();
+          ctx.ellipse(tx, 336 + flicker * 0.3, 14, 28 + flicker * 0.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Stage Floor
+        const floorGrad = ctx.createLinearGradient(0, FLOOR_Y, 0, STAGE_H);
+        floorGrad.addColorStop(0, "#271b24");
+        floorGrad.addColorStop(0.35, "#151118");
+        floorGrad.addColorStop(1, "#08070b");
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, FLOOR_Y, STAGE_W, STAGE_H - FLOOR_Y);
+
+        // Floor gold trim
+        ctx.fillStyle = "#d4a63a";
+        ctx.fillRect(0, FLOOR_Y, STAGE_W, 5);
+      }
+
+      function drawProjectiles() {
+        for (const p of game.projectiles) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 22;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.moveTo(p.radius * 1.4, 0);
+          ctx.lineTo(-p.radius, -p.radius * 0.72);
+          ctx.lineTo(-p.radius * 0.45, 0);
+          ctx.lineTo(-p.radius, p.radius * 0.72);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawParticles() {
+        for (const pt of game.particles) {
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(pt.x - pt.size * 0.5, pt.y - pt.size * 0.5, pt.size, pt.size);
+        }
+        ctx.globalAlpha = 1;
+
+        for (const ft of game.floatingTexts) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+          ctx.font = "900 28px Impact, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#000";
+          ctx.fillText(ft.text, ft.x + 2, ft.y + 2);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+      }
+
+      function drawHUD() {
+        if (!game.p1 || !game.p2) return;
+
+        const barW = 470;
+        const barH = 28;
+        const topY = 34;
+
+        // P1 Health (drains right-to-left toward center)
+        const p1X = 56;
+        const p1Ratio = Math.max(0, game.p1.hp / game.p1.cfg.maxHp);
+        const p1TrailRatio = Math.max(0, game.p1.trailHp / game.p1.cfg.maxHp);
+
+        ctx.fillStyle = "rgba(10, 10, 16, 0.85)";
+        ctx.fillRect(p1X - 3, topY - 3, barW + 6, barH + 6);
+        ctx.fillStyle = "#fde047";
+        ctx.fillRect(p1X + barW * (1 - p1TrailRatio), topY, barW * p1TrailRatio, barH);
+        ctx.fillStyle = "#dc2626";
+        ctx.fillRect(p1X + barW * (1 - p1Ratio), topY, barW * p1Ratio, barH);
+        ctx.strokeStyle = "#eab308";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(p1X - 3, topY - 3, barW + 6, barH + 6);
+
+        // P2 Health (drains left-to-right toward center)
+        const p2X = STAGE_W - 56 - barW;
+        const p2Ratio = Math.max(0, game.p2.hp / game.p2.cfg.maxHp);
+        const p2TrailRatio = Math.max(0, game.p2.trailHp / game.p2.cfg.maxHp);
+
+        ctx.fillStyle = "rgba(10, 10, 16, 0.85)";
+        ctx.fillRect(p2X - 3, topY - 3, barW + 6, barH + 6);
+        ctx.fillStyle = "#fde047";
+        ctx.fillRect(p2X, topY, barW * p2TrailRatio, barH);
+        ctx.fillStyle = "#dc2626";
+        ctx.fillRect(p2X, topY, barW * p2Ratio, barH);
+        ctx.strokeStyle = "#eab308";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(p2X - 3, topY - 3, barW + 6, barH + 6);
+
+        // Timer box
+        ctx.fillStyle = "#11111a";
+        ctx.fillRect(STAGE_W * 0.5 - 46, topY - 8, 92, 58);
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(STAGE_W * 0.5 - 46, topY - 8, 92, 58);
+
+        ctx.font = "900 40px Impact, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = game.timer <= 15 ? "#ef4444" : "#fef08a";
+        ctx.fillText(String(game.timer).padStart(2, "0"), STAGE_W * 0.5, topY + 36);
+
+        // Names & Win Pips
+        ctx.font = "900 22px Impact, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#fff";
+        ctx.fillText(game.p1.cfg.name, p1X, topY + 56);
+
+        ctx.textAlign = "right";
+        ctx.fillText(game.mode === "AI" ? `${game.p2.cfg.name} (AI)` : game.p2.cfg.name, p2X + barW, topY + 56);
+
+        for (let i = 0; i < 2; i++) {
+          ctx.fillStyle = i < game.p1.wins ? "#fbbf24" : "rgba(255,255,255,0.18)";
+          ctx.beginPath();
+          ctx.arc(p1X + barW - 14 - i * 26, topY + 48, 8, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = i < game.p2.wins ? "#fbbf24" : "rgba(255,255,255,0.18)";
+          ctx.beginPath();
+          ctx.arc(p2X + 14 + i * 26, topY + 48, 8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Special Meter Bars
+        const meterW = 290;
+        const meterH = 14;
+        const meterY = STAGE_H - 36;
+
+        ctx.fillStyle = "rgba(10, 10, 18, 0.85)";
+        ctx.fillRect(p1X, meterY, meterW, meterH);
+        ctx.fillStyle = game.p1.meter >= 50 ? "#38bdf8" : "#d97706";
+        ctx.fillRect(p1X, meterY, meterW * (game.p1.meter / 100), meterH);
+        ctx.strokeStyle = "#fbbf24";
+        ctx.strokeRect(p1X, meterY, meterW, meterH);
+
+        ctx.fillStyle = "rgba(10, 10, 18, 0.85)";
+        ctx.fillRect(p2X + barW - meterW, meterY, meterW, meterH);
+        ctx.fillStyle = game.p2.meter >= 50 ? "#38bdf8" : "#d97706";
+        ctx.fillRect(p2X + barW - meterW, meterY, meterW * (game.p2.meter / 100), meterH);
+        ctx.strokeStyle = "#fbbf24";
+        ctx.strokeRect(p2X + barW - meterW, meterY, meterW, meterH);
+      }
+
+      function drawBanner() {
+        if (game.bannerAlpha <= 0.01) return;
+        ctx.save();
+        ctx.globalAlpha = game.bannerAlpha;
+        ctx.translate(STAGE_W * 0.5, STAGE_H * 0.4);
+        ctx.scale(game.bannerScale, game.bannerScale);
+        ctx.textAlign = "center";
+        ctx.font = "900 96px Impact, sans-serif";
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = "#450a0a";
+        ctx.strokeText(game.bannerText, 0, 0);
+        ctx.fillStyle = game.bannerText.includes("FINISH") || game.bannerText.includes("FATALITY") ? "#ef4444" : "#fbbf24";
+        ctx.fillText(game.bannerText, 0, 0);
+
+        if (game.bannerSub) {
+          ctx.font = "800 28px Segoe UI, sans-serif";
+          ctx.fillStyle = "#fef3c7";
+          ctx.fillText(game.bannerSub, 0, 48);
+        }
+        ctx.restore();
+      }
+
+      /* =========================================================
+         13. MAIN ANIMATION LOOP
+         ========================================================= */
+      let lastTime = performance.now();
+
+      function loop(now) {
+        const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (!game.paused && game.phase !== "SELECT") {
+          game.time += rawDt;
+
+          if (game.hitStop > 0) {
+            game.hitStop = Math.max(0, game.hitStop - rawDt);
+          } else {
+            updatePhases(rawDt);
+            if (game.p1 && game.p2) {
+              applyPlayerControls(game.p1, true);
+              if (game.mode === "2P") applyPlayerControls(game.p2, false);
+              else applyAI(game.p2, game.p1, rawDt);
+
+              game.p1.update(rawDt, game.p2);
+              game.p2.update(rawDt, game.p1);
+              updateCombat(rawDt);
+            }
+            updateProjectiles(rawDt);
+            updateParticles(rawDt);
+          }
+
+          if (game.shakeTime > 0) {
+            game.shakeTime = Math.max(0, game.shakeTime - rawDt);
+          }
+          if (game.flashAlpha > 0) {
+            game.flashAlpha = Math.max(0, game.flashAlpha - rawDt * 1.4);
+          }
+        }
+
+        // Render
+        ctx.save();
+        if (game.shakeTime > 0) {
+          const sx = (Math.random() * 2 - 1) * game.shakeMag;
+          const sy = (Math.random() * 2 - 1) * game.shakeMag;
+          ctx.translate(sx, sy);
+        }
+
+        drawArena();
+        if (game.p1 && game.p2) {
+          game.p1.draw();
+          game.p2.draw();
+        }
+        drawProjectiles();
+        drawParticles();
+        drawHUD();
+        drawBanner();
+
+        if (game.flashAlpha > 0) {
+          ctx.fillStyle = game.flashColor;
+          ctx.globalAlpha = game.flashAlpha;
+          ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+          ctx.globalAlpha = 1;
+        }
+        ctx.restore();
+
+        requestAnimationFrame(loop);
+      }
+
+      /* =========================================================
+         14. CHARACTER SELECT & TOOLBAR WIRING
+         ========================================================= */
+      function renderFighterGrid() {
+        fighterGrid.innerHTML = "";
+        for (const f of FIGHTER_LIST) {
+          const isP1 = game.p1Id === f.id;
+          const isP2 = game.p2Id === f.id;
+          const card = document.createElement("div");
+          card.className = `fighter-card ${isP1 ? "p1-pick" : ""} ${isP2 ? "p2-pick" : ""}`;
+          card.innerHTML = `
+            <div class="badge-row">
+              ${isP1 ? '<span class="pick-badge p1">P1</span>' : ""}
+              ${isP2 ? `<span class="pick-badge p2">${game.mode === "AI" ? "AI" : "P2"}</span>` : ""}
+            </div>
+            <svg class="portrait-svg" viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="44" fill="${f.primary}" fill-opacity="0.24" stroke="${f.secondary}" stroke-width="3"/>
+              <circle cx="50" cy="46" r="24" fill="${f.primary}"/>
+              <rect x="28" y="48" width="44" height="16" rx="4" fill="#11111a"/>
+              <rect x="34" y="41" width="12" height="5" rx="2" fill="${f.accent}"/>
+              <rect x="54" y="41" width="12" height="5" rx="2" fill="${f.accent}"/>
+            </svg>
+            <div class="fighter-name">${f.name}</div>
+            <div class="fighter-style">${f.title} &bull; ${f.style}</div>
+            <div class="stat-bars">
+              <div class="stat-line"><span>PWR</span><div class="stat-track"><div class="stat-fill" style="width:${f.stats.power}%;background:#ef4444"></div></div></div>
+              <div class="stat-line"><span>SPD</span><div class="stat-track"><div class="stat-fill" style="width:${f.stats.speed}%;background:#fbbf24"></div></div></div>
+              <div class="stat-line"><span>GRD</span><div class="stat-track"><div class="stat-fill" style="width:${f.stats.guard}%;background:#38bdf8"></div></div></div>
+            </div>
+          `;
+          card.addEventListener("click", () => {
+            if (game.pickStep === 1) {
+              game.p1Id = f.id;
+              game.pickStep = 2;
+            } else {
+              game.p2Id = f.id;
+              game.pickStep = 1;
+            }
+            audio.block();
+            renderFighterGrid();
+          });
+          fighterGrid.appendChild(card);
+        }
+
+        const p2Label = game.mode === "AI" ? "AI" : "P2";
+        pickingStatus.innerHTML = `<strong>P1:</strong> ${FIGHTERS[game.p1Id].name} &nbsp;|&nbsp; <strong>${p2Label}:</strong> ${FIGHTERS[game.p2Id].name}`;
+      }
+
+      function togglePause() {
+        if (game.phase === "SELECT" || game.phase === "MATCH_OVER") return;
+        game.paused = !game.paused;
+        if (game.paused) {
+          modalTitle.textContent = "PAUSED";
+          modalSubtitle.textContent = `Round ${game.round} — ${game.mode === "AI" ? "1P vs AI" : "2P Local"}`;
+          modalResume.style.display = "inline-block";
+          stageModal.classList.add("show");
+        } else {
+          stageModal.classList.remove("show");
+        }
+      }
+
+      const modeAI = document.getElementById("modeAI");
+      const mode2P = document.getElementById("mode2P");
+      const diffEasy = document.getElementById("diffEasy");
+      const diffHard = document.getElementById("diffHard");
+      const modalResume = document.getElementById("modalResume");
+
+      modeAI.addEventListener("click", () => {
+        game.mode = "AI";
+        modeAI.classList.add("active-mode");
+        mode2P.classList.remove("active-mode");
+        renderFighterGrid();
+      });
+
+      mode2P.addEventListener("click", () => {
+        game.mode = "2P";
+        mode2P.classList.add("active-mode");
+        modeAI.classList.remove("active-mode");
+        renderFighterGrid();
+      });
+
+      diffEasy.addEventListener("click", () => {
+        game.aiDifficulty = "WARRIOR";
+        diffEasy.classList.add("active-mode");
+        diffHard.classList.remove("active-mode");
+        showToast("AI set to Warrior");
+      });
+
+      diffHard.addEventListener("click", () => {
+        game.aiDifficulty = "ELDER";
+        diffHard.classList.add("active-mode");
+        diffEasy.classList.remove("active-mode");
+        showToast("AI set to Elder God");
+      });
+
+      document.getElementById("btnStartFight").addEventListener("click", startMatch);
+      document.getElementById("btnPause").addEventListener("click", togglePause);
+      document.getElementById("modalResume").addEventListener("click", togglePause);
+
+      document.getElementById("btnRematch").addEventListener("click", () => {
+        if (game.phase === "SELECT") return;
+        startMatch();
+        showToast("Rematch started");
+      });
+      document.getElementById("modalRematch").addEventListener("click", () => {
+        startMatch();
+        showToast("Rematch started");
+      });
+
+      const openSelect = () => {
+        game.paused = false;
+        game.phase = "SELECT";
+        stageModal.classList.remove("show");
+        selectOverlay.classList.remove("hidden");
+        renderFighterGrid();
+      };
+      document.getElementById("btnCharSelect").addEventListener("click", openSelect);
+      document.getElementById("modalSelect").addEventListener("click", openSelect);
+
+      const btnMute = document.getElementById("btnMute");
+      btnMute.addEventListener("click", () => {
+        const muted = audio.toggleMute();
+        btnMute.textContent = muted ? "Sound: OFF" : "Sound: ON";
+        showToast(muted ? "Audio muted" : "Audio enabled");
+      });
+
+      // Boot
+      renderFighterGrid();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
